@@ -29,7 +29,7 @@ public class UserService {
         return users;
     }
 
-    public UserResponseDto getUserById(String id, String requesterUsername, Boolean isAdmin) {
+    public UserResponseDto getUserById(String id, String requesterUserId, Boolean isAdmin) {
         Optional<User> existingUser = userRepo.findById(id);
 
         if(existingUser.isEmpty()) {
@@ -41,27 +41,27 @@ public class UserService {
             return toDto(user);
         }
 
-        if(!user.getUserName().equals(requesterUsername)) {
+        if(!user.getUserId().equals(requesterUserId)) {
             throw new AuthorizationViolationException("You are not authorized to access this user's information");
         }
 
         return toDto(user);
     }
 
-    public UserResponseDto getUserByUsername(String username) {
-        Optional<User> existingUser = userRepo.findByUserName(username);
+    public UserResponseDto getByUserId(String userId) {
+        Optional<User> existingUser = userRepo.findById(userId);
 
         if(existingUser.isEmpty()) {
-            throw new UserNotFoundException("User with username " + username + " does not exist");
+            throw new UserNotFoundException("User does not exist");
         }
         User user = existingUser.get();
 
         return toDto(user);
     }
 
-    public UserResponseDto updateUserProfile(String userName, String newEmail) {
-        User existingUser = userRepo.findByUserName(userName)
-                .orElseThrow(() -> new UserNotFoundException("User with username " + userName + " does not exist"));
+    public UserResponseDto updateUserProfile(String userId, String newEmail) {
+        User existingUser = userRepo.findById(userId)
+                .orElseThrow(() -> new UserNotFoundException("User does not exist"));
 
         if(userRepo.existsByEmailIgnoreCaseAndUserIdNot(newEmail, existingUser.getUserId())) {
             throw new EmailAlreadyExistsException("Email " + newEmail + " is already in use by another user");

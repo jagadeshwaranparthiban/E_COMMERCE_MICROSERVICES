@@ -1,0 +1,6 @@
+### GET all users as ADMIN
+GET http://localhost:8000/api/users/all
+Authorization:
+
+### GET self user profile
+GET http://localhost:8000/api/users/me

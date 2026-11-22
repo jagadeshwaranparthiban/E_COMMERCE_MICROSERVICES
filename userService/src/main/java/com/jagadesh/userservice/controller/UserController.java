@@ -4,7 +4,6 @@ import com.jagadesh.userservice.dto.UserProfileUpdateDto;
 import com.jagadesh.userservice.dto.UserResponseDto;
 import com.jagadesh.userservice.service.UserService;
 import jakarta.validation.Valid;
-import org.springframework.boot.autoconfigure.neo4j.Neo4jProperties;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -30,19 +29,21 @@ public class UserController {
 
     @GetMapping("/{id}")
     public ResponseEntity<UserResponseDto> getUserById(@PathVariable String id, Authentication authentication) {
-        String requesterUsername = authentication.getName();
+
+        String requesterUserId = authentication.getName();
+
         Boolean isAdmin = authentication.getAuthorities()
                 .stream()
                 .anyMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_ADMIN"));
 
-        return ResponseEntity.ok(userService.getUserById(id, requesterUsername, isAdmin));
+        return ResponseEntity.ok(userService.getUserById(id, requesterUserId, isAdmin));
 
     }
 
     @GetMapping("/me")
     public ResponseEntity<UserResponseDto> getMyProfile(Authentication authentication) {
-        String username = authentication.getName();
-        return ResponseEntity.ok(userService.getUserByUsername(username));
+        String userId = authentication.getName();
+        return ResponseEntity.ok(userService.getByUserId(userId));
     }
 
     @PatchMapping("/me")
