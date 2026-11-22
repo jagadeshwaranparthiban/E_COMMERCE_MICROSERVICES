@@ -25,9 +25,10 @@ public class JwtUtil {
         secretKey = Keys.hmacShaKeyFor(secret.getBytes());
     }
 
-    public String generateToken(String username, AuthUserRole role) {
+    public String generateToken(String userId, String username, AuthUserRole role) {
         return Jwts.builder()
-                .setSubject(username)
+                .setSubject(userId)
+                .claim("username", username)
                 .claim("role", role.name())
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis()+ expiration))

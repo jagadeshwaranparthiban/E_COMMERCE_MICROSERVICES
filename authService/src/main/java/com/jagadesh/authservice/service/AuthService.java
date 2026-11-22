@@ -76,7 +76,11 @@ public class AuthService {
             ));
 
             Optional<AuthAccount> authAccount = authAccountRepo.findByUsername(authRequestDto.username());
-            String accessToken = jwtUtil.generateToken(authRequestDto.username(), authAccount.get().getRole());
+
+            String accessToken = jwtUtil.generateToken(
+                    authAccount.get().getUserId(),
+                    authRequestDto.username(),
+                    authAccount.get().getRole());
             String refreshToken = refreshTokenService.generateRefreshToken(authAccount.get().getUserId());
 
             return new AuthResponseDto(accessToken, refreshToken);
@@ -123,7 +127,7 @@ public class AuthService {
         AuthAccount existingUser = authAccountRepo.findUsernameByUserId(storedToken.getUserId());
 
         refreshTokenRepo.delete(storedToken);
-        String newAccessToken = jwtUtil.generateToken(existingUser.getUsername(), existingUser.getRole());
+        String newAccessToken = jwtUtil.generateToken(existingUser.getUserId(), existingUser.getUsername(), existingUser.getRole());
 
         String newRefreshToken = refreshTokenService.generateRefreshToken(storedToken.getUserId());
         return new AuthResponseDto(newAccessToken, newRefreshToken);
