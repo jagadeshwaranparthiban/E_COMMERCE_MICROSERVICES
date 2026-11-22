@@ -15,7 +15,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleException(Exception ex, HttpServletRequest request) {
         return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage(), request);
     }
-    
+
     private ResponseEntity<ApiError> buildResponse(
             HttpStatus status,
             String message,
