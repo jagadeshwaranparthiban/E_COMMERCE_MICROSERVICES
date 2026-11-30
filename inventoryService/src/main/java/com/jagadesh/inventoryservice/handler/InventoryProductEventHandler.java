@@ -42,6 +42,7 @@ public class InventoryProductEventHandler {
 
         inventoryRepo.save(newInventory);
         processedEventRepo.save(new ProcessedEvent(productCreatedEvent.getEventId()));
+
         log.info("eventId: {} productId: {} eventType: {} action: INIT_INVENTORY status: SUCCESS",
                 productCreatedEvent.getEventId(),
                 productCreatedEvent.getProductId(),
