@@ -1,6 +1,8 @@
 package com.jagadesh.productCommandService.controller;
 
 import com.jagadesh.productCommandService.dto.ProductEvent;
+import com.jagadesh.productCommandService.dto.ProductRequestDto;
+import com.jagadesh.productCommandService.dto.ProductResponseDto;
 import com.jagadesh.productCommandService.dto.ProductUpdateRequestDto;
 import com.jagadesh.productCommandService.model.Product;
 import com.jagadesh.productCommandService.service.ProductCommandService;
@@ -18,12 +20,12 @@ public class productCommandController {
     }
 
     @PostMapping("/add")
-    public ResponseEntity<Product> addProduct(@RequestBody Product product){
+    public ResponseEntity<ProductResponseDto> addProduct(@RequestBody ProductRequestDto product){
         return ResponseEntity.ok(productService.addProduct(product));
     }
 
     @PutMapping("/update/{id}")
-    public ResponseEntity<Product> updateProduct(@PathVariable("id") long id, @RequestBody ProductUpdateRequestDto product){
+    public ResponseEntity<ProductResponseDto> updateProduct(@PathVariable("id") long id, @RequestBody ProductUpdateRequestDto product){
         return ResponseEntity.ok(productService.updateProduct(id, product));
     }
 

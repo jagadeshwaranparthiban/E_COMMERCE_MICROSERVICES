@@ -1,5 +1,6 @@
 package com.jagadesh.productQueryService.model;
 
+import com.jagadesh.event.product.ProductCategory;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -17,5 +18,9 @@ public class Product {
     private long productId;
     private String name;
     private String description;
+
+    @Enumerated(EnumType.STRING)
+    private ProductCategory category;
+
     private BigDecimal price;
 }

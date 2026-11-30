@@ -1,5 +1,6 @@
 package com.jagadesh.productQueryService.controller;
 
+import com.jagadesh.event.product.ProductCategory;
 import com.jagadesh.productQueryService.dto.ProductResponseDto;
 import com.jagadesh.productQueryService.model.Product;
 import com.jagadesh.productQueryService.service.ProductQueryService;
@@ -18,18 +19,23 @@ public class ProductQueryController {
         this.productQueryService = productQueryService;
     }
 
-    @GetMapping("/get")
+    @GetMapping("/get/all")
     public ResponseEntity<List<ProductResponseDto>> getProducts(){
         return ResponseEntity.ok(productQueryService.getAllProducts());
     }
 
-    @GetMapping("/get_id/{id}")
+    @GetMapping("/get/{id}")
     public ResponseEntity<ProductResponseDto> getProductById(@PathVariable("id") long id){
         return ResponseEntity.ok(productQueryService.getProductById(id));
     }
 
-    @GetMapping("/get_name/{name}")
+    @GetMapping("/get/name/{name}")
     public ResponseEntity<ProductResponseDto> getProductByName(@PathVariable("name") String name){
         return ResponseEntity.ok(productQueryService.getProductByName(name));
+    }
+
+    @GetMapping("/get/category/{category}")
+    public ResponseEntity<List<ProductResponseDto>> getProductsByCategory(@PathVariable("category") ProductCategory category) {
+        return ResponseEntity.ok(productQueryService.getProductsByCategory(category));
     }
 }

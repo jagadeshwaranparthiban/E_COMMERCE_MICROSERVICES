@@ -49,14 +49,17 @@ public class ProductEventHandler {
             return;
         }
 
-        Product newProduct = new Product();
-        newProduct.setProductId(productCreatedEvent.getProductId());
-        newProduct.setName(productCreatedEvent.getName());
-        newProduct.setDescription(productCreatedEvent.getDescription());
-        newProduct.setPrice(productCreatedEvent.getPrice());
+        Product newProduct = new Product(
+                productCreatedEvent.getProductId(),
+                productCreatedEvent.getName(),
+                productCreatedEvent.getDescription(),
+                productCreatedEvent.getCategory(),
+                productCreatedEvent.getPrice()
+        );
 
         productRepo.save(newProduct);
         processedEventRepo.save(new ProcessedEvent(productCreatedEvent.getEventId()));
+
         logEventPublished(productCreatedEvent.getEventId(), productCreatedEvent.getProductId(), productCreatedEvent.getEventId());
     }
 
@@ -77,6 +80,7 @@ public class ProductEventHandler {
 
         productRepo.save(product);
         processedEventRepo.save(new ProcessedEvent(productPriceChangedEvent.getEventId()));
+
         logEventPublished(productPriceChangedEvent.getEventId(), productPriceChangedEvent.getProductId(), productPriceChangedEvent.getEventId());
     }
 
@@ -95,6 +99,7 @@ public class ProductEventHandler {
 
         productRepo.delete(product);
         processedEventRepo.save(new ProcessedEvent(productDiscontinuedEvent.getEventId()));
+
         logEventPublished(productDiscontinuedEvent.getEventId(), productDiscontinuedEvent.getProductId(), productDiscontinuedEvent.getEventId());
     }
 
@@ -115,6 +120,7 @@ public class ProductEventHandler {
 
         productRepo.save(product);
         processedEventRepo.save(new ProcessedEvent(productNameChangedEvent.getEventId()));
+
         logEventPublished(productNameChangedEvent.getEventId(), productNameChangedEvent.getProductId(), productNameChangedEvent.getEventId());
     }
 

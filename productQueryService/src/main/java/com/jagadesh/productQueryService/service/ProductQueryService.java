@@ -1,5 +1,6 @@
 package com.jagadesh.productQueryService.service;
 
+import com.jagadesh.event.product.ProductCategory;
 import com.jagadesh.productQueryService.dto.ProductResponseDto;
 import com.jagadesh.productQueryService.exception.ProductDoesNotExistException;
 import com.jagadesh.productQueryService.model.Product;
@@ -40,6 +41,22 @@ public class ProductQueryService {
 
         return toDto(existingProduct);
     }
+
+    public List<ProductResponseDto> getProductsByCategory(ProductCategory category) {
+        Optional<List<Product>> existingProducts = productRepo.findByCategory(category);
+
+        if(existingProducts.isEmpty()) {
+            throw new ProductDoesNotExistException("Product with category " + category + " does not exist");
+        }
+
+        List<ProductResponseDto> products = existingProducts.get()
+                .stream()
+                .map(this::toDto)
+                .toList();
+
+        return products;
+    }
+
 
     private ProductResponseDto toDto(Product product) {
         return new ProductResponseDto(
