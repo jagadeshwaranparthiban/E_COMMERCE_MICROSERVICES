@@ -63,7 +63,8 @@ public class ProductQueryService {
                 product.getProductId(),
                 product.getName(),
                 product.getDescription(),
-                product.getPrice().doubleValue()
+                product.getCategory(),
+                product.getPrice()
         );
     }
 }
