@@ -1,9 +1,6 @@
 package com.jagadesh.productQueryService.service;
 
-import com.jagadesh.event.product.ProductCreatedEvent;
-import com.jagadesh.event.product.ProductDiscontinuedEvent;
-import com.jagadesh.event.product.ProductNameChangedEvent;
-import com.jagadesh.event.product.ProductPriceChangedEvent;
+import com.jagadesh.event.product.*;
 import com.jagadesh.productQueryService.exception.NonRetryableEventException;
 import com.jagadesh.productQueryService.model.ProcessedEvent;
 import com.jagadesh.productQueryService.model.Product;
@@ -122,6 +119,46 @@ public class ProductEventHandler {
         processedEventRepo.save(new ProcessedEvent(productNameChangedEvent.getEventId()));
 
         logEventPublished(productNameChangedEvent.getEventId(), productNameChangedEvent.getProductId(), productNameChangedEvent.getEventId());
+    }
+
+    @KafkaHandler
+    @Transactional
+    public void handleProductDescriptionChangedEvent(ProductDescriptionChangedEvent productDescriptionChangedEvent) {
+
+        if(processedEventRepo.existsById(productDescriptionChangedEvent.getEventId())) {
+            return;
+        }
+
+        Product product = productRepo.findById(productDescriptionChangedEvent.getProductId())
+                .orElseThrow(()-> new NonRetryableEventException(
+                        "Product not found for the event "+productDescriptionChangedEvent.getEventId()
+                ));
+
+        product.setDescription(productDescriptionChangedEvent.getNewDescription());
+        productRepo.save(product);
+        processedEventRepo.save(new ProcessedEvent(productDescriptionChangedEvent.getEventId()));
+
+        logEventPublished(productDescriptionChangedEvent.getEventId(), productDescriptionChangedEvent.getProductId(), productDescriptionChangedEvent.getEventId());
+    }
+
+    @KafkaHandler
+    @Transactional
+    public void handleProductCategoryChangedEvent(ProductCategoryChangedEvent productCategoryChangedEvent) {
+
+        if(processedEventRepo.existsById(productCategoryChangedEvent.getEventId())) {
+            return;
+        }
+
+        Product product = productRepo.findById(productCategoryChangedEvent.getProductId())
+                .orElseThrow(()-> new NonRetryableEventException(
+                        "Product not found for the event "+productCategoryChangedEvent.getEventId()
+                ));
+
+        product.setCategory(productCategoryChangedEvent.getNewCategory());
+        productRepo.save(product);
+        processedEventRepo.save(new ProcessedEvent(productCategoryChangedEvent.getEventId()));
+
+        logEventPublished(productCategoryChangedEvent.getEventId(), productCategoryChangedEvent.getProductId(), productCategoryChangedEvent.getEventId());
     }
 
     @KafkaHandler(isDefault = true)
