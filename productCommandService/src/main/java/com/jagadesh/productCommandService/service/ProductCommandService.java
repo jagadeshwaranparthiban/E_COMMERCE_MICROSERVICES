@@ -1,9 +1,6 @@
 package com.jagadesh.productCommandService.service;
 
-import com.jagadesh.event.product.ProductCreatedEvent;
-import com.jagadesh.event.product.ProductDiscontinuedEvent;
-import com.jagadesh.event.product.ProductNameChangedEvent;
-import com.jagadesh.event.product.ProductPriceChangedEvent;
+import com.jagadesh.event.product.*;
 import com.jagadesh.productCommandService.dto.ProductEvent;
 import com.jagadesh.productCommandService.dto.ProductRequestDto;
 import com.jagadesh.productCommandService.dto.ProductResponseDto;
@@ -69,10 +66,16 @@ public class ProductCommandService {
             throw new ProductDoesNotExistException("product: "+id+" not found");
         }
 
-        Product newlyUpdatedProduct;
         Product existingProduct = product.get();
 
-        if(!updatedProduct.name().equals(existingProduct.getName())) {
+        boolean isNameChanged = !updatedProduct.name().equals(existingProduct.getName());
+        boolean isPriceChanged = !updatedProduct.price().equals(existingProduct.getPrice());
+        boolean isDescriptionChanged = !updatedProduct.description().equals(existingProduct.getDescription());
+        boolean isCategoryChanged = !updatedProduct.category().equals(existingProduct.getCategory());
+
+        Product newlyUpdatedProduct;
+
+        if(isNameChanged) {
             ProductNameChangedEvent productNameChangedEvent = new ProductNameChangedEvent(
                     UUID.randomUUID().toString(),
                     id,
@@ -85,22 +88,55 @@ public class ProductCommandService {
             existingProduct.setName(updatedProduct.name());
             newlyUpdatedProduct = productRepo.save(existingProduct);
             productEventPublisher.publishProductNameChangedEvent(productNameChangedEvent);
-
-            return  toDto(newlyUpdatedProduct);
         }
 
-        ProductPriceChangedEvent productPriceChangedEvent = new ProductPriceChangedEvent(
-                UUID.randomUUID().toString(),
-                id,
-                existingProduct.getPrice(),
-                updatedProduct.price(),
-                1,
-                Instant.now()
-        );
+        if(isPriceChanged) {
+            ProductPriceChangedEvent productPriceChangedEvent = new ProductPriceChangedEvent(
+                    UUID.randomUUID().toString(),
+                    id,
+                    existingProduct.getPrice(),
+                    updatedProduct.price(),
+                    1,
+                    Instant.now()
+            );
 
-        existingProduct.setPrice(updatedProduct.price());
-        newlyUpdatedProduct = productRepo.save(existingProduct);
-        productEventPublisher.publishProductPriceChangedEvent(productPriceChangedEvent);
+            existingProduct.setPrice(updatedProduct.price());
+            newlyUpdatedProduct = productRepo.save(existingProduct);
+            productEventPublisher.publishProductPriceChangedEvent(productPriceChangedEvent);
+        }
+
+        if(isDescriptionChanged) {
+            ProductDescriptionChangedEvent productDescriptionChangedEvent = new ProductDescriptionChangedEvent(
+                    UUID.randomUUID().toString(),
+                    id,
+                    existingProduct.getDescription(),
+                    updatedProduct.description(),
+                    1,
+                    Instant.now()
+            );
+
+            existingProduct.setDescription(updatedProduct.description());
+            newlyUpdatedProduct = productRepo.save(existingProduct);
+            productEventPublisher.publishProductDescriptionChangedEvent(productDescriptionChangedEvent);
+        }
+
+        if(isCategoryChanged) {
+            ProductCategoryChangedEvent productCategoryChangedEvent = new ProductCategoryChangedEvent(
+                    UUID.randomUUID().toString(),
+                    id,
+                    existingProduct.getCategory(),
+                    updatedProduct.category(),
+                    1,
+                    Instant.now()
+            );
+
+            existingProduct.setCategory(updatedProduct.category());
+            newlyUpdatedProduct = productRepo.save(existingProduct);
+            productEventPublisher.publishProductCategoryChangedEvent(productCategoryChangedEvent);
+        }
+        else {
+            newlyUpdatedProduct = existingProduct;
+        }
 
         return toDto(newlyUpdatedProduct);
     }

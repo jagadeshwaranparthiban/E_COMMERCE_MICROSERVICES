@@ -1,9 +1,6 @@
 package com.jagadesh.productCommandService.service;
 
-import com.jagadesh.event.product.ProductCreatedEvent;
-import com.jagadesh.event.product.ProductDiscontinuedEvent;
-import com.jagadesh.event.product.ProductNameChangedEvent;
-import com.jagadesh.event.product.ProductPriceChangedEvent;
+import com.jagadesh.event.product.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
@@ -54,6 +51,23 @@ public class ProductEventPublisher {
         logEventPublished(productNameChangedEvent, productNameChangedEvent.getProductId(), productNameChangedEvent.getClass().getSimpleName());
     }
 
+    public void publishProductDescriptionChangedEvent(ProductDescriptionChangedEvent productDescriptionChangedEvent) {
+        kafkaTemplate.send(
+                "product-event",
+                String.valueOf(productDescriptionChangedEvent.getProductId()),
+                productDescriptionChangedEvent
+        );
+        logEventPublished(productDescriptionChangedEvent, productDescriptionChangedEvent.getProductId(), productDescriptionChangedEvent.getClass().getSimpleName());
+    }
+
+    public void publishProductCategoryChangedEvent(ProductCategoryChangedEvent productCategoryChangedEvent) {
+        kafkaTemplate.send(
+                "product-event",
+                String.valueOf(productCategoryChangedEvent.getProductId()),
+                productCategoryChangedEvent
+        );
+        logEventPublished(productCategoryChangedEvent, productCategoryChangedEvent.getProductId(), productCategoryChangedEvent.getClass().getSimpleName());
+    }
     public void publishProductDiscontinuedEvent(ProductDiscontinuedEvent productDiscontinuedEvent) {
         kafkaTemplate.send(
                 "product-event",
