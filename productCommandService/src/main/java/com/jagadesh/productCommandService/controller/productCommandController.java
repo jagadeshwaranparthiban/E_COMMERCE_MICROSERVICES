@@ -1,10 +1,8 @@
 package com.jagadesh.productCommandService.controller;
 
-import com.jagadesh.productCommandService.dto.ProductEvent;
 import com.jagadesh.productCommandService.dto.ProductRequestDto;
 import com.jagadesh.productCommandService.dto.ProductResponseDto;
 import com.jagadesh.productCommandService.dto.ProductUpdateRequestDto;
-import com.jagadesh.productCommandService.model.Product;
 import com.jagadesh.productCommandService.service.ProductCommandService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -24,7 +22,7 @@ public class productCommandController {
         return ResponseEntity.ok(productService.addProduct(product));
     }
 
-    @PutMapping("/update/{id}")
+    @PatchMapping("/update/{id}")
     public ResponseEntity<ProductResponseDto> updateProduct(@PathVariable("id") long id, @RequestBody ProductUpdateRequestDto product){
         return ResponseEntity.ok(productService.updateProduct(id, product));
     }
