@@ -17,4 +17,9 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ExceptionResponse> handleProductAlreadyExistsException(ProductAlreadyExistsException ex){
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ExceptionResponse(ex.getMessage()));
     }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ExceptionResponse> handleIllegalArgumentException(IllegalArgumentException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ExceptionResponse(ex.getMessage()));
+    }
 }

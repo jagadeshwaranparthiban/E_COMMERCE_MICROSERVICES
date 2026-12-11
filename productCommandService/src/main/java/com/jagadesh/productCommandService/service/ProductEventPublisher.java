@@ -1,5 +1,7 @@
 package com.jagadesh.productCommandService.service;
 
+import java.util.List;
+
 import com.jagadesh.event.product.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -31,6 +33,33 @@ public class ProductEventPublisher {
                 productCreatedEvent
         );
         logEventPublished(productCreatedEvent, productCreatedEvent.getProductId(), productCreatedEvent.getClass().getSimpleName());
+    }
+
+    /**
+     * Publishes a batch of ProductCreatedEvent messages to Kafka asynchronously and logs a single summary entry.
+     */
+    public void publishProductCreatedEvents(List<ProductCreatedEvent> events) {
+        if (events == null || events.isEmpty()) {
+            return;
+        }
+        for (ProductCreatedEvent event : events) {
+            kafkaTemplate.send(
+                    "product-event",
+                    String.valueOf(event.getProductId()),
+                    event
+            ).whenComplete((result, ex) -> {
+                if (ex != null) {
+                    log.error(
+                            "eventId={} productId={} eventType=ProductCreatedEvent action=PUBLISH_FAILED error={}",
+                            event.getEventId(),
+                            event.getProductId(),
+                            ex.getMessage(),
+                            ex
+                    );
+                }
+            });
+        }
+        log.info("action=BULK_PUBLISHED eventType=ProductCreatedEvent count={}", events.size());
     }
 
     public void publishProductPriceChangedEvent(ProductPriceChangedEvent productPriceChangedEvent) {

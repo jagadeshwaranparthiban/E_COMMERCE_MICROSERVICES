@@ -1,8 +1,11 @@
 package com.jagadesh.productCommandService.controller;
 
+import java.util.List;
+
 import com.jagadesh.productCommandService.dto.ProductRequestDto;
 import com.jagadesh.productCommandService.dto.ProductResponseDto;
 import com.jagadesh.productCommandService.dto.ProductUpdateRequestDto;
+import com.jagadesh.productCommandService.dto.SuccessResponse;
 import com.jagadesh.productCommandService.service.ProductCommandService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -20,6 +23,11 @@ public class productCommandController {
     @PostMapping("/add")
     public ResponseEntity<ProductResponseDto> addProduct(@RequestBody ProductRequestDto product){
         return ResponseEntity.ok(productService.addProduct(product));
+    }
+
+    @PostMapping("/add/bulk")
+    public ResponseEntity<SuccessResponse> addProductsBulk(@RequestBody List<ProductRequestDto> products) {
+        return ResponseEntity.ok(productService.addProductsBulk(products));
     }
 
     @PatchMapping("/update/{id}")
