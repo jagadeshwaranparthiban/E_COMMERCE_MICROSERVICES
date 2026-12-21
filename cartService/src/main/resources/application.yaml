@@ -1,0 +1,27 @@
+server:
+  port: ${SERVER_PORT:9008}
+spring:
+  application:
+    name: cartService
+  jwt:
+    public-key-path: ${JWT_PUBLIC_KEY_PATH:jwt-keys/public_key.pem}
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/cart_service}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    show-sql: true
+    hibernate:
+      ddl-auto: update
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+
+grpc:
+  client:
+    product-query-service:
+      address: ${PRODUCT_QUERY_GRPC_ADDRESS:static://localhost:9090}
+      negotiation-type: plaintext
+  product-query:
+    deadline-ms: ${GRPC_PRODUCT_QUERY_DEADLINE_MS:5000}

@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package com.jagadesh.proto.product;
+
+option java_multiple_files = true;
+option java_package = "com.jagadesh.product.grpc.v1";
+option java_outer_classname = "ProductQueryProto";
+
+service ProductQueryService {
+  rpc GetProductsByIds (GetProductsByIdsRequest) returns (GetProductsByIdsResponse);
+  rpc IsProductExist (IsProductExistRequest) returns (IsProductExistResponse);
+}
+
+message GetProductsByIdsRequest {
+  repeated int64 product_ids = 1;
+}
+
+message GetProductsByIdsResponse {
+  repeated ProductSummary products = 1;
+}
+
+message IsProductExistRequest {
+  int64 product_id = 1;
+}
+
+message IsProductExistResponse {
+  bool exists = 1;
+}
+
+message ProductSummary {
+  int64 product_id = 1;
+  string name = 2;
+  string description = 3;
+  string category = 4;
+  int64 price_minor_units = 5;   // avoid float; store cents/paise
+  string currency = 6;
+  bool exists = 7;               // false if the product is unknown or discontinued
+}
