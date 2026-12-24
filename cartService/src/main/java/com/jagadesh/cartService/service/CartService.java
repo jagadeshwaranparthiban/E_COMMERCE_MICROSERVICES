@@ -46,7 +46,6 @@ public class CartService {
         return new CartResponseDto(cartId, items);
     }
 
-    @Transactional
     public CartResponseDto addItemToCart(String userId, CartRequestDto request) {
         Long productId = request.productId();
         List<CartItem> updatedCart = null;
@@ -62,12 +61,18 @@ public class CartService {
         if(!existingCart.isEmpty()) {
             String cartId = existingCart.get().getId();
             List<CartItem> existingCartItems = cartItemRepo.findAllByCartId(cartId);
+            Boolean isItemAdded = false;
 
             for(CartItem item: existingCartItems) {
-                if(productId == item.getProductId()) {
+                if(Objects.equals(productId, item.getProductId())) {
                     item.setQuantity(item.getQuantity()+request.quantity());
+                    isItemAdded = true;
                     break;
                 }
+            }
+
+            if(!isItemAdded) {
+                existingCartItems.add(new CartItem(cartId, productId, request.quantity()));     
             }
 
             updatedCart = cartItemRepo.saveAll(existingCartItems);
@@ -78,6 +83,7 @@ public class CartService {
             CartItem savedCartItem = cartItemRepo.save(new CartItem(cartId, productId, request.quantity()));
             updatedCart = List.of(savedCartItem);
         }
+
         String cartId = existingCart.isEmpty() ? updatedCart.get(0).getCartId() : existingCart.get().getId();
         List<CartItemInfoDto> items = fetchProductDetails(cartId, updatedCart);
 

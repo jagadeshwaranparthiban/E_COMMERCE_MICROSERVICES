@@ -1,5 +1,5 @@
 server:
-  port: ${SERVER_PORT:9008}
+  port: 9010
 spring:
   application:
     name: cartService
@@ -23,5 +23,6 @@ grpc:
     product-query-service:
       address: ${PRODUCT_QUERY_GRPC_ADDRESS:static://localhost:9090}
       negotiation-type: plaintext
-  product-query:
-    deadline-ms: ${GRPC_PRODUCT_QUERY_DEADLINE_MS:5000}
+      deadline-ms: ${GRPC_PRODUCT_QUERY_DEADLINE_MS:5000}
+      enable-keep-alive: true
+      keep-alive-without-calls: true

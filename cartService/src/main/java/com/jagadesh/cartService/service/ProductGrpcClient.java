@@ -21,7 +21,7 @@ public class ProductGrpcClient {
     @GrpcClient("product-query-service")
     private ProductQueryServiceGrpc.ProductQueryServiceBlockingStub stub;
 
-    @Value("${grpc.product-query.deadline-ms:2000}")
+    @Value("${grpc.client.product-query-service.deadline-ms:2000}")
     private long deadlineMs;
 
     public Map<Long, ProductSummary> getProducts(Collection<Long> productIds) {

@@ -1,5 +1,6 @@
 package com.jagadesh.cartService.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import lombok.AllArgsConstructor;
@@ -15,6 +16,8 @@ import java.time.Instant;
 public class Cart {
     @Id
     private String id;
+
+    @Column(name = "user_id", nullable = false, unique = true)
     private String userId;
     private Instant createdAt;
     private Instant updatedAt;

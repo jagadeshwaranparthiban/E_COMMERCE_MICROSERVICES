@@ -2,7 +2,6 @@ package com.jagadesh.productQueryService.controller;
 
 import com.jagadesh.event.product.ProductCategory;
 import com.jagadesh.productQueryService.dto.ProductResponseDto;
-import com.jagadesh.productQueryService.model.Product;
 import com.jagadesh.productQueryService.service.ProductQueryService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
