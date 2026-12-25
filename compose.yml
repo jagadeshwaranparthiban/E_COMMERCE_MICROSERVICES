@@ -1,0 +1,403 @@
+networks:
+  ecommerce-net:
+    external: true
+
+volumes:
+  auth-service-db-data:
+  user-service-db-data:
+  notification-service-db-data:
+  order-service-db-data:
+  inventory-service-db-data:
+  payment-service-db-data:
+  product-service-db-data:
+  cart-service-db-data:
+
+x-postgres-healthcheck: &postgres-healthcheck
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME}"]
+    interval: 10s
+    timeout: 5s
+    retries: 5
+    start_period: 10s
+
+x-service-defaults: &service-defaults
+  restart: unless-stopped
+  networks:
+    - ecommerce-net
+
+services:
+
+  kafka:
+    <<: *service-defaults
+    image: bitnami/kafka:latest
+    container_name: kafka
+    environment:
+      - KAFKA_CFG_NODE_ID=1
+      - KAFKA_CFG_PROCESS_ROLES=broker,controller
+      - KAFKA_CFG_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://0.0.0.0:9094
+      - KAFKA_CFG_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092,EXTERNAL://localhost:9094
+      - KAFKA_CFG_CONTROLLER_QUORUM_VOTERS=1@kafka:9093
+      - KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      - KAFKA_CFG_CONTROLLER_LISTENER_NAMES=CONTROLLER
+      - KAFKA_CFG_INTER_BROKER_LISTENER_NAME=PLAINTEXT
+      - ALLOW_PLAINTEXT_LISTENER=yes
+    ports:
+      - "9094:9094"
+    healthcheck:
+      test: 
+        - CMD-SHELL
+        - 'bash -c "</dev/tcp/127.0.0.1/9092"'
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+
+  kafka-ui:
+    <<: *service-defaults
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui
+    depends_on:
+      - kafka
+    ports:
+      - "8080:8080"
+    environment:
+      - KAFKA_CLUSTERS_0_NAME=local-cluster
+      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:9092
+      - KAFKA_CLUSTERS_0_READONLY=false
+      - KAFKA_CLUSTERS_0_TOPIC_AUTO_CREATE=true
+
+  kong:
+    image: kong:3.9
+    container_name: kong-gateway
+    restart: unless-stopped
+
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /usr/local/kong/declarative/kong.yml
+      KONG_PROXY_LISTEN: "0.0.0.0:8000"
+      KONG_ADMIN_LISTEN: "off"
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+
+    ports:
+      - "8000:8000"
+      - "8443:8443"
+    volumes:
+      - ./kong/kong.yml:/usr/local/kong/declarative/kong.yml:ro
+    networks:
+      - ecommerce-net
+
+  auth-service-db:
+    <<: [*service-defaults, *postgres-healthcheck]
+    image: postgres:17-alpine
+    container_name: auth-service-db
+    environment:
+      - POSTGRES_DB=auth_service
+      - POSTGRES_USER=${DB_USERNAME}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - auth-service-db-data:/var/lib/postgresql/data
+
+  auth-service:
+    <<: *service-defaults
+    build:
+      context: .
+      args:
+        SERVICE: authService
+    image: auth-service:${IMAGE_TAG:-latest}
+    container_name: auth-service
+    environment:
+      - JWT_PRIVATE_KEY_PATH=/run/keys/private_key.pem
+      - JWT_PUBLIC_KEY_PATH=/run/keys/public_key.pem
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://auth-service-db:5432/auth_service
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+    ports:
+      - "9007:9007"
+    volumes:
+      - ./jwt-keys/private_key.pem:/run/keys/private_key.pem:ro
+      - ./jwt-keys/public_key.pem:/run/keys/public_key.pem:ro
+    depends_on:
+      auth-service-db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  user-service-db:
+    <<: [*service-defaults, *postgres-healthcheck]
+    image: postgres:17-alpine
+    container_name: user-service-db
+    environment:
+      - POSTGRES_DB=user_service
+      - POSTGRES_USER=${DB_USERNAME}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+    ports:
+      - "5433:5432"
+    volumes:
+      - user-service-db-data:/var/lib/postgresql/data
+
+  user-service:
+    <<: *service-defaults
+    build:
+      context: .
+      args:
+        SERVICE: userService
+    image: user-service:${IMAGE_TAG:-latest}
+    container_name: user-service
+    environment:
+      - JWT_PUBLIC_KEY_PATH=/run/keys/public_key.pem
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://user-service-db:5432/user_service
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+    ports:
+      - "9006:9006"
+    volumes:
+      - ./jwt-keys/public_key.pem:/run/keys/public_key.pem:ro
+    depends_on:
+      user-service-db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  notification-service-db:
+    <<: [*service-defaults, *postgres-healthcheck]
+    image: postgres:17-alpine
+    container_name: notification-service-db
+    environment:
+      - POSTGRES_DB=notification_service
+      - POSTGRES_USER=${DB_USERNAME}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+    ports:
+      - "5438:5432"
+    volumes:
+      - notification-service-db-data:/var/lib/postgresql/data
+
+  notification-service:
+    <<: *service-defaults
+    build:
+      context: .
+      args:
+        SERVICE: notificationService
+    image: notification-service:${IMAGE_TAG:-latest}
+    container_name: notification-service
+    environment:
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://notification-service-db:5432/notification_service
+      - MAIL_USERNAME=${MAIL_USERNAME}
+      - MAIL_PASSWORD=${MAIL_PASSWORD}
+      - MAIL_HOST=${MAIL_HOST}
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+    ports:
+      - "9005:9005"
+    depends_on:
+      notification-service-db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  order-service-db:
+    <<: [*service-defaults, *postgres-healthcheck]
+    image: postgres:17-alpine
+    container_name: order-service-db
+    environment:
+      - POSTGRES_DB=order_service
+      - POSTGRES_USER=${DB_USERNAME}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+    ports:
+      - "5434:5432"
+    volumes:
+      - order-service-db-data:/var/lib/postgresql/data
+
+  order-service:
+    <<: *service-defaults
+    build:
+      context: .
+      args:
+        SERVICE: orderService
+    image: order-service:${IMAGE_TAG:-latest}
+    container_name: order-service
+    environment:
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://order-service-db:5432/order_service
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+    ports:
+      - "9003:9003"
+    depends_on:
+      order-service-db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  inventory-service-db:
+    <<: [*service-defaults, *postgres-healthcheck]
+    image: postgres:17-alpine
+    container_name: inventory-service-db
+    environment:
+      - POSTGRES_DB=inventory_service
+      - POSTGRES_USER=${DB_USERNAME}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+    ports:
+      - "5435:5432"
+    volumes:
+      - inventory-service-db-data:/var/lib/postgresql/data
+
+  inventory-service:
+    <<: *service-defaults
+    build:
+      context: .
+      args:
+        SERVICE: inventoryService
+    image: inventory-service:${IMAGE_TAG:-latest}
+    container_name: inventory-service
+    environment:
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://inventory-service-db:5432/inventory_service
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+    ports:
+      - "9002:9002"
+    depends_on:
+      inventory-service-db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  payment-service-db:
+    <<: [*service-defaults, *postgres-healthcheck]
+    image: postgres:17-alpine
+    container_name: payment-service-db
+    environment:
+      - POSTGRES_DB=payment_service
+      - POSTGRES_USER=${DB_USERNAME}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+    ports:
+      - "5436:5432"
+    volumes:
+      - payment-service-db-data:/var/lib/postgresql/data
+
+  payment-service:
+    <<: *service-defaults
+    build:
+      context: .
+      args:
+        SERVICE: paymentService
+    image: payment-service:${IMAGE_TAG:-latest}
+    container_name: payment-service
+    environment:
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://payment-service-db:5432/payment_service
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+    ports:
+      - "9004:9004"
+    depends_on:
+      payment-service-db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  product-service-db:
+    <<: [*service-defaults, *postgres-healthcheck]
+    image: postgres:17-alpine
+    container_name: product-service-db
+    environment:
+      - POSTGRES_DB=product_service
+      - POSTGRES_USER=${DB_USERNAME}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+    ports:
+      - "5437:5432"
+    volumes:
+      - product-service-db-data:/var/lib/postgresql/data
+
+  product-command-service:
+    <<: *service-defaults
+    build:
+      context: .
+      args:
+        SERVICE: productCommandService
+    image: product-command-service:${IMAGE_TAG:-latest}
+    container_name: product-command-service
+    environment:
+      - JWT_PUBLIC_KEY_PATH=/run/keys/public_key.pem
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://product-service-db:5432/product_service
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+    ports:
+      - "9000:9000"
+    volumes:
+      - ./jwt-keys/public_key.pem:/run/keys/public_key.pem:ro
+    depends_on:
+      product-service-db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  product-query-service:
+    <<: *service-defaults
+    build:
+      context: .
+      args:
+        SERVICE: productQueryService
+    image: product-query-service:${IMAGE_TAG:-latest}
+    container_name: product-query-service
+    environment:
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://product-service-db:5432/product_service
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - GRPC_SERVER_PORT=9090
+    ports:
+      - "9001:9001"
+    depends_on:
+      product-service-db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  cart-service-db:
+    <<: [*service-defaults, *postgres-healthcheck]
+    image: postgres:17-alpine
+    container_name: cart-service-db
+    environment:
+      - POSTGRES_DB=cart_service
+      - POSTGRES_USER=${DB_USERNAME}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+    ports:
+      - "5439:5432"
+    volumes:
+      - cart-service-db-data:/var/lib/postgresql/data
+
+  cart-service:
+    <<: *service-defaults
+    build:
+      context: .
+      args:
+        SERVICE: cartService
+    image: cart-service:${IMAGE_TAG:-latest}
+    container_name: cart-service
+    environment:
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://cart-service-db:5432/cart_service
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - JWT_PUBLIC_KEY_PATH=/run/keys/public_key.pem
+      - GRPC_PRODUCT_QUERY_DEADLINE_MS=10000
+      - PRODUCT_QUERY_GRPC_ADDRESS=dns:///product-query-service:9090
+    volumes:
+      - ./jwt-keys/public_key.pem:/run/keys/public_key.pem:ro
+    ports:
+      - "9010:9010"
+    depends_on:
+      cart-service-db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      product-query-service:
+        condition: service_started
