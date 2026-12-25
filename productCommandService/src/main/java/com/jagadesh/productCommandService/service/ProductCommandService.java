@@ -1,7 +1,6 @@
 package com.jagadesh.productCommandService.service;
 
 import com.jagadesh.event.product.*;
-import com.jagadesh.productCommandService.dto.ProductEvent;
 import com.jagadesh.productCommandService.dto.ProductRequestDto;
 import com.jagadesh.productCommandService.dto.ProductResponseDto;
 import com.jagadesh.productCommandService.dto.ProductUpdateRequestDto;
@@ -12,7 +11,8 @@ import com.jagadesh.productCommandService.model.Product;
 import com.jagadesh.productCommandService.repository.ProductRepo;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import org.springframework.kafka.core.KafkaTemplate;
+import lombok.RequiredArgsConstructor;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -28,6 +28,7 @@ import java.util.Set;
 import java.util.UUID;
 
 @Service
+@RequiredArgsConstructor
 public class ProductCommandService {
 
     public static final int MAX_BULK_SIZE = 10_000;
@@ -39,12 +40,7 @@ public class ProductCommandService {
     @PersistenceContext
     private EntityManager entityManager;
 
-    public ProductCommandService(
-            ProductRepo productRepo, ProductEventPublisher productEventPublisher) {
-        this.productRepo = productRepo;
-        this.productEventPublisher = productEventPublisher;
-    }
-
+    @Transactional
     public ProductResponseDto addProduct(ProductRequestDto product) {
 
         Optional<Product> existingProduct = productRepo.findByName(product.name());
@@ -111,8 +107,8 @@ public class ProductCommandService {
             if (dto.category() == null) {
                 throw new IllegalArgumentException("Product category must not be null at index " + i);
             }
-            if (dto.price() == null || dto.price().compareTo(BigDecimal.ZERO) < 0) {
-                throw new IllegalArgumentException("Product price must be non-null and non-negative at index " + i);
+            if (dto.price() == null || dto.price().compareTo(BigDecimal.ZERO) <= 0) {
+                throw new IllegalArgumentException("Product price must be non-null and greater than zero at index " + i);
             }
             if (!uniqueNames.add(dto.name())) {
                 throw new ProductAlreadyExistsException("Duplicate product name in request: " + dto.name());
