@@ -34,8 +34,8 @@ public class ProductCommandService {
     public static final int MAX_BULK_SIZE = 10_000;
     private static final int DB_BATCH_SIZE = 500;
 
-    private ProductRepo productRepo;
-    private ProductEventPublisher productEventPublisher;
+    private final ProductRepo productRepo;
+    private final ProductEventPublisher productEventPublisher;
 
     @PersistenceContext
     private EntityManager entityManager;
